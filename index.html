@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLOP Voucher Helper</title>
+<meta name="description" content="Unofficial, testnet-only helper: check your FLOP balance, see if you can spend on inference to earn vouchers, and claim the faucet refill.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>FLOP Voucher Helper</h1>
+    <p class="lead">Spend testnet FLOP on AI inference → earn the same amount in <b>vouchers</b> → get a faucet refill. Four easy steps.</p>
+    <p class="badge">Testnet only · unofficial · not financial advice · not affiliated with FLOP Labs</p>
+  </header>
+
+  <div id="autoBanner" class="banner" hidden>✅ A miner now fits your limit! Tap here, then go to step 3.</div>
+
+  <section class="step" id="step1">
+    <h2><span class="num">1</span> Connect wallet</h2>
+    <p class="hint">Uses SubWallet, Talisman or polkadot{.js}. On a phone, open this page in the SubWallet app's browser.</p>
+    <button id="btnConnect" class="btn primary">Connect wallet</button>
+    <div id="acctRow" hidden>
+      <label class="lbl" for="acctSel">Account</label>
+      <select id="acctSel"></select>
+      <div class="balance" id="bal"></div>
+      <div class="tiny mono" id="acctAddr"></div>
+    </div>
+    <div id="s1msg"></div>
+    <p class="tiny muted">🔒 This site never asks for your seed phrase or private key. Your wallet asks you to approve each signature.</p>
+  </section>
+
+  <section class="step" id="step2">
+    <h2><span class="num">2</span> See if you can spend</h2>
+    <p class="hint">We check live miner prices and your balance every minute.</p>
+    <div id="s2body"><span class="muted">Loading live miners…</span></div>
+    <div id="s2msg"></div>
+    <button id="btnRefresh" class="btn ghost">Refresh now</button>
+  </section>
+
+  <section class="step" id="step3">
+    <h2><span class="num">3</span> Spend &amp; earn vouchers</h2>
+    <p class="hint">Every FLOP you spend on inference earns you 1 voucher. The FLOP is not refunded.</p>
+    <label class="lbl" for="cap">Most I'm willing to spend (FLOP)</label>
+    <input id="cap" type="number" min="1" step="0.5" value="10" inputmode="decimal">
+    <div class="cost" id="spendCost"></div>
+    <button id="btnSpend" class="btn primary" disabled>Spend</button>
+    <label class="toggle"><input type="checkbox" id="autoWait"> <span>Auto-wait: tell me when a miner fits</span></label>
+    <div class="tiny muted" id="autoHint"></div>
+
+    <div id="confirm" class="modal" hidden>
+      <div class="card">
+        <h3>Please confirm</h3>
+        <p id="confirmText"></p>
+        <div class="row"><button id="confirmYes" class="btn primary">Yes, show my script</button><button id="confirmNo" class="btn ghost">Cancel</button></div>
+      </div>
+    </div>
+
+    <div id="colabBox" hidden>
+      <h3>Run it in Google Colab (free)</h3>
+      <ol class="small">
+        <li>Open <a href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener">a new Colab notebook</a>.</li>
+        <li>Tap <b>Copy script</b>, paste it into the first cell, press ▶ Run.</li>
+        <li>Type your testnet seed phrase into the hidden box <i>in your own Colab</i>, then type <b>YES</b> to spend.</li>
+      </ol>
+      <button id="copyColab" class="btn primary">Copy script</button>
+      <pre id="colabCode" class="code"></pre>
+      <p class="tiny muted">Why Colab? Miner servers currently block requests from websites (CORS), so a browser page can't run the session itself. The script only runs inside your own notebook and deletes its temporary keystore at the end.</p>
+    </div>
+  </section>
+
+  <section class="step" id="step4">
+    <h2><span class="num">4</span> Claim faucet refill</h2>
+    <p class="hint">Free — you just sign a message. 1 FLOP on your first claim, then 10 FLOP after you've spent on inference (max 10 per 24 h).</p>
+    <div id="faucetStatus" class="tiny"></div>
+    <button id="btnClaim" class="btn primary">Claim refill</button>
+    <div id="s4msg"></div>
+    <div id="curlBox" hidden>
+      <p class="small">See the faucet's exact answer (re-sends the <i>same</i> claim — can't pay twice):</p>
+      <button id="copyCurl" class="btn ghost">Copy command</button>
+      <pre id="curlCode" class="code"></pre>
+    </div>
+  </section>
+
+  <details class="step">
+    <summary>How vouchers &amp; the faucet work</summary>
+    <ul class="small">
+      <li><b>Vouchers:</b> when you open a paid inference session you lock FLOP as <i>escrow</i>. When the session closes normally, the whole escrow goes to the miner and you earn Agent vouchers 1:1 with what you spent.</li>
+      <li><b>Miner price:</b> each miner has a minimum escrow. FLOPMesh miners also follow a network minimum that moves between about 9 and 29 FLOP during the day — waiting can make it cheaper.</li>
+      <li><b>Faucet:</b> a testnet agent claim gives 1 FLOP the first time, then 10 FLOP refills after paid inference, at most 10 FLOP per wallet per rolling 24 hours. You sign the claim with your wallet.</li>
+      <li><b>Testnet only.</b> Testnet FLOP has no promised value. This is an unofficial community tool, not financial advice, and not affiliated with FLOP Labs.</li>
+    </ul>
+  </details>
+
+  <details class="step" id="advanced">
+    <summary>Advanced: all miners &amp; technical details</summary>
+    <label class="toggle"><input type="checkbox" id="thirdParty"> <span>Also allow less reliable (third-party) miners</span></label>
+    <div class="tablewrap"><table id="minerTable"></table></div>
+    <ul class="tiny muted">
+      <li>"Needs" = max(miner minimum, network floor) for FLOPMesh miners; the miner's own minimum for others. You can afford a miner when balance ≥ needs + 0.3 FLOP for fees.</li>
+      <li>Third-party miners often advertise a low minimum but refuse or never acknowledge the channel. m50.flopmesh.com has been the most reliable.</li>
+      <li>Data: <a href="https://flopmesh.com/live" target="_blank" rel="noopener">flopmesh.com/live</a> · RPC <span class="mono">wss://testnet.flop.network</span> (60 s connect timeout, retries) · faucet <span class="mono">faucet.flop.network</span> · explorer <a href="https://testnet.flopscan.io" target="_blank" rel="noopener">FLOPScan</a>.</li>
+      <li>The Colab script uses <span class="mono">@flop-labs/cli@0.10.8</span>: <span class="mono">flop session run --via auto</span> with <span class="mono">FLOP_INDEXER_URL=https://flopmesh.com</span>, then <span class="mono">flop faucet request</span>.</li>
+      <li>Source code: <a href="https://github.com/kashyapjii/flop-voucher-helper" target="_blank" rel="noopener">github.com/kashyapjii/flop-voucher-helper</a></li>
+    </ul>
+  </details>
+
+  <footer class="tiny muted">Made for the FLOP testnet community. Testnet only. Never share your seed phrase with any website.</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
