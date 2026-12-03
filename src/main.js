@@ -218,7 +218,12 @@ function render() {
 function renderSpend() {
   const pick = pickMiner();
   const box = $("spendCost");
-  if (!state.account) { box.innerHTML = `<span class="muted">Connect your wallet first (step 1).</span>`; $("btnSpend").disabled = true; return; }
+  if (!state.account) {
+    const rel = minerRows().filter((r) => r.flopmesh && r.usable);
+    const p = rel.length ? Math.min(...rel.map((r) => r.need)) : null;
+    box.innerHTML = (p != null ? `At today's price this would spend <b>${fmt(p)} FLOP</b> → earn <b>${fmt(p)} vouchers</b>.<br>` : "") + `<span class="muted">Connect your wallet first (step 1).</span>`;
+    $("btnSpend").disabled = true; return;
+  }
   if (!pick) { box.innerHTML = `<span class="muted">No miner fits your limit and balance yet. Auto-wait will tell you when one does.</span>`; $("btnSpend").disabled = true; return; }
   box.innerHTML = `This spends <b>${fmt(pick.need)} FLOP</b> → earns <b>${fmt(pick.need)} vouchers</b> <span class="muted">(+ ~0.02 FLOP network fee) on miner ${esc(pick.name)}</span>`;
   $("btnSpend").disabled = false;
