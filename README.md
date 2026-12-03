@@ -5,7 +5,7 @@
 A beginner-friendly, single-page helper for the **FLOP Testnet**:
 
 1. **Connect wallet** – SubWallet / Talisman / polkadot{.js} browser extension (on mobile, open the page in SubWallet's in-app browser). Shows your spendable FLOP.
-2. **See if you can spend** – reads the live miner list from `https://flopmesh.com/live` every 60 s and tells you, in plain words, whether a reliable miner fits your balance, then lists every miner you can afford so you pick one.
+2. **See if you can spend** – reads the live miner list from `https://flopmesh.com/live` every 30 s (and your balance) and tells you, in plain words, whether a reliable miner fits your balance, then lists every miner you can afford so you pick one.
 3. **Spend & earn vouchers** – shows the exact cost first ("This spends 12.5 FLOP → earns 12.5 vouchers"), asks you to confirm, then gives you a ready-made Google Colab script that runs one short paid inference session (`flop session run --via auto`) and the faucet refill. Optional **Auto-wait** checks every minute while the tab is open and alerts you when a miner fits — it never spends on its own.
 4. **Claim faucet refill** – you sign the testnet agent claim with your wallet extension; the page sends it and watches your balance.
 

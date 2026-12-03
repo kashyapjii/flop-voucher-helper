@@ -266,8 +266,10 @@ function showColab(pick) {
 
 // ---------- Auto-wait ----------
 let alerted = false;
+let ticking = false;
 function tick() {
-  loadLive().then(() => refreshBalance()).then(() => {
+  if (ticking) return; ticking = true;
+  loadLive().then(() => refreshBalance()).finally(() => { ticking = false; }).then(() => {
     if (state.autoWait && pickMiner() && !alerted) {
       alerted = true;
       $("autoBanner").hidden = false;
@@ -354,7 +356,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("autoWait").onchange = (e) => {
     state.autoWait = e.target.checked; alerted = false; $("autoBanner").hidden = true; document.title = APP_NAME;
     if (state.autoWait) { try { Notification?.requestPermission?.(); } catch {} }
-    setHTML("autoHint", state.autoWait ? "On — checking every 60 s while this tab stays open. We'll never spend without your YES." : "");
+    setHTML("autoHint", state.autoWait ? "On — checking every 30 s while this tab stays open. We'll never spend without your YES." : "");
   };
   $("thirdParty").onchange = (e) => { state.allowThirdParty = e.target.checked; render(); };
   $("btnClaim").onclick = claim;
@@ -362,5 +364,5 @@ window.addEventListener("DOMContentLoaded", () => {
   $("copyCurl").onclick = (e) => copyFrom("curlCode", e.target);
   $("autoBanner").onclick = () => { $("autoBanner").hidden = true; alerted = false; document.title = APP_NAME; $("step3").scrollIntoView({ behavior: "smooth" }); };
   loadLive(); loadLimits();
-  state.timer = setInterval(tick, 60000);
+  state.timer = setInterval(tick, 30000);
 });
