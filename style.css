@@ -45,3 +45,8 @@ tr.third td{color:#aab1ba}
 .tag{font-size:.7rem;border:1px solid #4d3b12;color:var(--warn);border-radius:6px;padding:0 5px}
 .tag.good{border-color:#23552f;color:var(--ok)}
 footer{text-align:center;margin-top:30px}
+
+.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:6px 0;border:1px solid rgba(255,255,255,.12);border-radius:10px;cursor:pointer}
+.pick.on{border-color:#4ade80;background:rgba(74,222,128,.08)}
+.pick input{margin-top:4px}
+#minerPick{max-height:340px;overflow:auto;margin:8px 0}

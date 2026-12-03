@@ -15,7 +15,7 @@
     <p class="badge">Testnet only · unofficial · not financial advice · not affiliated with FLOP Labs</p>
   </header>
 
-  <div id="autoBanner" class="banner" hidden>✅ A miner now fits your limit! Tap here, then go to step 3.</div>
+  <div id="autoBanner" class="banner" hidden>✅ A miner now fits your balance! Tap here, then go to step 3.</div>
 
   <section class="step" id="step1">
     <h2><span class="num">1</span> Connect wallet</h2>
@@ -42,8 +42,7 @@
   <section class="step" id="step3">
     <h2><span class="num">3</span> Spend &amp; earn vouchers</h2>
     <p class="hint">Every FLOP you spend on inference earns you 1 voucher. The FLOP is not refunded.</p>
-    <label class="lbl" for="cap">Most I'm willing to spend (FLOP)</label>
-    <input id="cap" type="number" min="1" step="0.5" value="10" inputmode="decimal">
+    <div id="minerPick"></div>
     <div class="cost" id="spendCost"></div>
     <button id="btnSpend" class="btn primary" disabled>Spend</button>
     <label class="toggle"><input type="checkbox" id="autoWait"> <span>Auto-wait: tell me when a miner fits</span></label>

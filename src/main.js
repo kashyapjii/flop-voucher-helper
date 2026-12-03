@@ -181,19 +181,27 @@ function minerRows() {
     return { ...m, flopmesh, need: Math.round(need * 100) / 100, usable, afford, isM50 };
   }).sort((a, b) => (b.flopmesh - a.flopmesh) || (b.usable - a.usable) || (a.need - b.need) || (b.isM50 - a.isM50));
 }
-function pickMiner() {
-  const cap = Number($("cap").value || 10);
-  const rows = minerRows().filter((r) => r.usable && r.need <= cap && r.afford && (r.flopmesh || state.allowThirdParty));
+function keyOf(r) { return r.miner + "|" + r.endpoint; }
+function fitRows() {
+  return minerRows().filter((r) => r.usable && r.afford && (r.flopmesh || state.allowThirdParty))
+    .sort((a, b) => (b.flopmesh - a.flopmesh) || (b.isM50 - a.isM50) || (a.need - b.need));
+}
+function recommended() {
+  const rows = fitRows();
   if (!rows.length) return null;
   const min = Math.min(...rows.map((r) => r.need));
   const cheapest = rows.filter((r) => r.need === min);
-  return cheapest.find((r) => r.isM50) || cheapest.find((r) => r.flopmesh) || cheapest[0];
+  return rows.find((r) => r.isM50) || cheapest.find((r) => r.flopmesh) || cheapest[0];
+}
+function pickMiner() {
+  const rows = fitRows();
+  if (!rows.length) return null;
+  return rows.find((r) => keyOf(r) === state.selected) || recommended();
 }
 
 // ---------- render ----------
 function render() {
   const rows = minerRows();
-  const cap = Number($("cap").value || 10);
   const floor = state.live ? Number(state.live.terms?.min_escrow_flop) : null;
   const reliable = rows.filter((r) => r.flopmesh && r.usable);
   const cheapestReliable = reliable.length ? Math.min(...reliable.map((r) => r.need)) : null;
@@ -202,11 +210,10 @@ function render() {
     const pick = pickMiner();
     let s2;
     if (state.balance == null) s2 = `<div class="big">Reliable miners need <b>${fmt(cheapestReliable)}</b> FLOP right now.</div><div class="hint">Connect your wallet to see if you have enough.</div>`;
-    else if (pick) s2 = `<div class="big ok-t">✅ Yes! You can spend now.</div><div class="hint">Best miner: <b>${esc(pick.name)}</b>${pick.flopmesh ? "" : " (less reliable)"} needs ${fmt(pick.need)} FLOP. You have ${fmt(state.balance, 3)}.</div>`;
+    else if (pick) { const n = fitRows().length; s2 = `<div class="big ok-t">✅ Yes! ${n} miner${n > 1 ? "s fit" : " fits"} your balance.</div><div class="hint">You have ${fmt(state.balance, 3)} FLOP. Pick one in step 3.</div>`; }
     else {
       const need = cheapestReliable;
       const why = need == null ? "No reliable miner is ready right now." :
-        need > cap ? `The cheapest reliable miner needs <b>${fmt(need)}</b> FLOP, which is above your limit of ${fmt(cap)}.` :
         `You need about <b>${fmt(need + GAS_BUFFER)}</b> FLOP (${fmt(need)} + ${GAS_BUFFER} for fees) — you have ${fmt(state.balance, 3)}.`;
       s2 = `<div class="big warn-t">⏳ Not yet.</div><div class="hint">${why} Prices change often — turn on <b>Auto-wait</b> below and keep this tab open.</div>`;
     }
@@ -224,7 +231,14 @@ function renderSpend() {
     box.innerHTML = (p != null ? `At today's price this would spend <b>${fmt(p)} FLOP</b> → earn <b>${fmt(p)} vouchers</b>.<br>` : "") + `<span class="muted">Connect your wallet first (step 1).</span>`;
     $("btnSpend").disabled = true; return;
   }
-  if (!pick) { box.innerHTML = `<span class="muted">No miner fits your limit and balance yet. Auto-wait will tell you when one does.</span>`; $("btnSpend").disabled = true; return; }
+  const list = $("minerPick");
+  if (!pick) { list.innerHTML = ""; box.innerHTML = `<span class="muted">No miner fits your balance yet. Auto-wait will tell you when one does.</span>`; $("btnSpend").disabled = true; return; }
+  const rec = recommended();
+  list.innerHTML = `<div class="lbl">Choose a miner (all of these fit your ${fmt(state.balance, 3)} FLOP)</div>` + fitRows().map((r) => {
+    const k = keyOf(r);
+    return `<label class="pick ${k === keyOf(pick) ? "on" : ""}"><input type="radio" name="mp" value="${esc(k)}" ${k === keyOf(pick) ? "checked" : ""}> <span><b>${esc(r.name)}</b> · ${fmt(r.need)} FLOP${r === rec ? ` <span class="tag good">recommended</span>` : ""}${r.flopmesh ? "" : ` <span class="tag">less reliable</span>`}<br><span class="tiny muted mono">${esc(r.model)}</span></span></label>`;
+  }).join("");
+  list.querySelectorAll('input[name="mp"]').forEach((el) => { el.onchange = () => { state.selected = el.value; renderSpend(); }; });
   box.innerHTML = `This spends <b>${fmt(pick.need)} FLOP</b> → earns <b>${fmt(pick.need)} vouchers</b> <span class="muted">(+ ~0.02 FLOP network fee) on miner ${esc(pick.name)}</span>`;
   $("btnSpend").disabled = false;
   $("btnSpend").textContent = `Spend ${fmt(pick.need)} FLOP`;
@@ -258,7 +272,7 @@ function tick() {
       alerted = true;
       $("autoBanner").hidden = false;
       document.title = "✅ A miner fits! — " + APP_NAME;
-      try { if (Notification?.permission === "granted") new Notification(APP_NAME, { body: "A miner fits your limit. Open the tab to confirm." }); } catch {}
+      try { if (Notification?.permission === "granted") new Notification(APP_NAME, { body: "A miner fits your balance. Open the tab to confirm." }); } catch {}
     }
   });
 }
@@ -335,7 +349,6 @@ window.addEventListener("DOMContentLoaded", () => {
   $("btnConnect").onclick = connectWallet;
   $("acctSel").onchange = (e) => selectAccount(Number(e.target.value));
   $("btnRefresh").onclick = () => { loadLive(); refreshBalance(); };
-  $("cap").oninput = () => { alerted = false; render(); };
   $("btnSpend").onclick = startSpend;
   $("confirmNo").onclick = () => ($("confirm").hidden = true);
   $("autoWait").onchange = (e) => {
